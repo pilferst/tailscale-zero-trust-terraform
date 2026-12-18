@@ -1,3 +1,4 @@
+# Reference template: copy to the root directory when onboarding a new node
 resource "tailscale_tailnet_key" "admin_server" {
   reusable      = false
   ephemeral     = false
@@ -9,6 +10,7 @@ resource "tailscale_tailnet_key" "admin_server" {
     "tag:server-admin",
   ]
 
+  # Check tags
   depends_on = [tailscale_acl.main]
 }
 

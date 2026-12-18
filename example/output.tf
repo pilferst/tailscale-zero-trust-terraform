@@ -1,4 +1,4 @@
-
+# Reference template: copy to the root directory when onboarding a new node
 output "admin_server_auth_key" {
   description = "One-time auth key for registering the admin server"
   value       = tailscale_tailnet_key.admin_server.key
