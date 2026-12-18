@@ -1,4 +1,5 @@
 # Tailscale Zero Trust Network (Terraform)
+[![Terraform Zero Trust CI/CD](https://github.com/pilferst/tailscale-zero-trust-terraform/actions/workflows/terraform.yml/badge.svg)](https://github.com/pilferst/tailscale-zero-trust-terraform/actions/workflows/terraform.yml)
 
 Infrastructure-as-Code (IaC) configuration managing a Zero Trust Tailscale network using Terraform. This repository codifies access control policies (`grants`), device posture enforcement, Split DNS, subnet routing, exit nodes, and automated policy tests.
 
@@ -46,6 +47,12 @@ flowchart LR
 | `devices.tf` | Device lookups, tag assignments (`tailscale_device_tags`), and subnet/exit route bindings |
 | `.terraform.lock.hcl` | Provider dependency lock file for reproducible runs |
 | `example/` | Reference templates for one-time onboarding auth keys (`keys.tf`, `output.tf`) and DNS import (`imports.tf`) |
+
+## Remote State & CI/CD
+
+- **Remote State:** Managed via **HCP Terraform** (`Local` execution mode) with encrypted remote state and state locking.
+- **Pull Requests (CI):** GitHub Actions runs `hujsonfmt`, `terraform fmt -check`, `terraform validate`, and `terraform plan`, posting the plan summary directly as a PR comment.
+- **Production Deployments (CD):** Merging to `main` triggers `terraform apply`, gated by a protected `production` GitHub Environment with mandatory manual approval.
 
 ## Prerequisites
 
