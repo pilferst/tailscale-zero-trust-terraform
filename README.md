@@ -40,12 +40,13 @@ flowchart LR
 
 | Path | Description |
 | :--- | :--- |
-| `providers.tf` | Terraform (`>= 1.5.0`) and `tailscale/tailscale` (`~> 0.30`) provider constraints |
+| `providers.tf` | Terraform (`>= 1.5.0`), HCP Terraform `cloud` backend, and `tailscale/tailscale` (`~> 0.30`) provider constraints |
 | `main.tf` | Manages the tailnet ACL policy (`tailscale_acl.main`) |
 | `policy.hujson` | HuJSON policy defining `grants`, `postures`, `ssh`, `tagOwners`, `autoApprovers`, and `tests` |
 | `dns.tf` | MagicDNS, search paths, and Split DNS configuration for `site-a.internal` |
 | `devices.tf` | Device lookups, tag assignments (`tailscale_device_tags`), and subnet/exit route bindings |
 | `.terraform.lock.hcl` | Provider dependency lock file for reproducible runs |
+| `.github/workflows/terraform.yml` | GitHub Actions CI/CD workflow for formatting, validation, PR plans, and gated applies |
 | `example/` | Reference templates for one-time onboarding auth keys (`keys.tf`, `output.tf`) and DNS import (`imports.tf`) |
 
 ## Remote State & CI/CD
@@ -56,13 +57,18 @@ flowchart LR
 
 ## Prerequisites
 
-- [Terraform](https://developer.hashicorp.com/terraform/downloads) `>= 1.5.0`
-- A Tailscale account with an OAuth client configured with the required scopes (`policy_file`, `dns`, `devices:core`, `devices:routes`, `auth_keys`)
+- [Terraform](https://developer.hashicorp.com/terraform/install) `>= 1.5.0`
+- An **HCP Terraform** organization and workspace configured in `providers.tf` (update the `cloud` block if forking this repository)
+- A Tailscale account with an OAuth client configured with the required scopes (`policy_file`, `dns`, `devices:core`, `devices:routes`; `auth_keys` is optional and only needed for `example/keys.tf`)
 - *(Optional)* [`hujsonfmt`](https://github.com/tailscale/hujson) for formatting `policy.hujson`
 
 ## Usage
 
-1. **Export Tailscale OAuth credentials:**
+Standard production changes follow a GitOps workflow: open a Pull Request to trigger an automated `terraform plan`, merge to `main`, and approve the `production` deployment in GitHub Actions.
+
+For local validation or troubleshooting:
+
+1. **Authenticate with HCP Terraform:**
 
    ```bash
    export TAILSCALE_OAUTH_CLIENT_ID="your-client-id"
