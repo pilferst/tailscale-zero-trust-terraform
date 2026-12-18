@@ -1,120 +1,118 @@
 {
+	"grants": [
+		{
+			"src": ["tag:server-admin"],
+			"dst": ["tag:server-prod", "tag:contractor-default"],
+			"ip":  ["*"],
+		},
 
-    "grants": [
-        {
-            "src": ["tag:server-admin"],
-            "dst": ["tag:server-prod", "tag:contractor-default"],
-            "ip":  ["*"],
-        },
+		{
+			"src": ["tag:server-admin", "autogroup:member"],
+			"dst": ["autogroup:internet"],
+			"ip":  ["*"],
+			"via": ["tag:server-exit-node-01-site-a-prod"],
+		},
 
-        {
-            "src": ["tag:server-admin", "autogroup:member"],
-            "dst": ["autogroup:internet"],
-            "ip":  ["*"],
-            "via": ["tag:server-exit-node-01-site-a-prod"],
-        },
+		{
+			"src":        ["tag:contractor-default"],
+			"dst":        ["10.100.100.100/32"],
+			"ip":         ["tcp:443"],
+			"srcPosture": ["posture:contractorLinuxMinVer"],
+			"via":        ["tag:server-subnet-01-site-a-prod"],
+		},
 
-        {
-            "src":        ["tag:contractor-default"],
-            "dst":        ["10.100.100.100/32"],
-            "ip":         ["tcp:443"],
-             "srcPosture": ["posture:contractorLinuxMinVer"],
-             "via": ["tag:server-subnet-01-site-a-prod"],
-        },
+		{
+			"src":        ["tag:contractor-default"],
+			"dst":        ["10.100.100.53/32", "10.100.100.54/32"],
+			"ip":         ["udp:53", "tcp:53"],
+			"srcPosture": ["posture:contractorLinuxMinVer"],
+			"via":        ["tag:server-subnet-01-site-a-prod"],
+		},
 
-        {
-            "src":        ["tag:contractor-default"],
-            "dst":        ["10.100.100.53/32", "10.100.100.54/32"],
-            "ip":         ["udp:53", "tcp:53"],
-             "srcPosture": ["posture:contractorLinuxMinVer"],
-             "via": ["tag:server-subnet-01-site-a-prod"],
-        },
+		{
+			"src": ["tag:server-admin"],
+			"dst": ["10.100.100.53/32", "10.100.100.54/32"],
+			"ip":  ["udp:53", "tcp:53"],
+			"via": ["tag:server-subnet-01-site-a-prod"],
+		},
+	],
 
-        {
-            "src": ["tag:server-admin"],
-            "dst": ["10.100.100.53/32", "10.100.100.54/32"],
-            "ip":  ["udp:53", "tcp:53"],
-            "via": ["tag:server-subnet-01-site-a-prod"],
-        },
+	"postures": {
+		"posture:contractorLinuxMinVer": [
+			"node:tsVersion >= '1.100.0'",
+			"node:os == 'linux'",
+		],
+	},
 
-    ],
-    
-    "postures": {
-        "posture:contractorLinuxMinVer": [
-        "node:tsVersion >= '1.100.0'",
-        "node:os == 'linux'",
-        ],
-    },
+	"ssh": [
+		{
+			"action": "check",
+			"src":    ["autogroup:member"],
+			"dst":    ["autogroup:self"],
+			"users":  ["autogroup:nonroot", "root"],
+		},
+	],
 
+	"tagOwners": {
+		"tag:server-admin":                    ["autogroup:admin"],
+		"tag:server-prod":                     ["autogroup:admin"],
+		"tag:server-site-a-prod":              ["autogroup:admin"],
+		"tag:server-subnet-01-site-a-prod":    ["autogroup:admin"],
+		"tag:server-subnet-02-site-a-prod":    ["autogroup:admin"],
+		"tag:server-exit-node-01-site-a-prod": ["autogroup:admin"],
+		"tag:server-exit-node-02-site-a-prod": ["autogroup:admin"],
+		"tag:contractor-default":              ["autogroup:admin"],
+		"tag:contractor-brazil-capital":       ["autogroup:admin"],
+	},
 
+	"autoApprovers": {
+		"routes": {
+			"10.100.100.0/24": [
+				"tag:server-subnet-01-site-a-prod",
+				"tag:server-subnet-02-site-a-prod",
+			],
+		},
+		"exitNode": [
+			"tag:server-exit-node-01-site-a-prod",
+			"tag:server-exit-node-02-site-a-prod",
+		],
+	},
 
-    "ssh": [
-        {
-            "action": "check",
-            "src":    ["autogroup:member"],
-            "dst":    ["autogroup:self"],
-            "users":  ["autogroup:nonroot", "root"],
-        },
-    ],
+	"tests": [
+		{
+			"src":    "tag:server-admin",
+			"proto":  "tcp",
+			"accept": ["tag:server-prod:22", "tag:contractor-default:22"],
+		},
+		{
+			"src": "tag:contractor-default",
+			"srcPostureAttrs": {
+				"node:os":        "linux",
+				"node:tsVersion": "1.106.6",
+			},
+			"proto":  "tcp",
+			"accept": ["10.100.100.100:443", "10.100.100.53:53", "10.100.100.54:53"],
+			"deny": [
+				"tag:server-prod:22",
+				"10.100.100.100:22",
+				"10.100.100.53:22",
+				"10.100.100.54:22",
+			],
+		},
 
-    "tagOwners": {
-        "tag:server-admin":    ["autogroup:admin"],
-        "tag:server-prod":    ["autogroup:admin"],
-        "tag:server-site-a-prod":    ["autogroup:admin"],
-        "tag:server-subnet-01-site-a-prod":    ["autogroup:admin"],
-        "tag:server-subnet-02-site-a-prod":    ["autogroup:admin"],
-        "tag:server-exit-node-01-site-a-prod":    ["autogroup:admin"],
-        "tag:server-exit-node-02-site-a-prod":    ["autogroup:admin"],
-        "tag:contractor-default":    ["autogroup:admin"],
-        "tag:contractor-brazil-capital":    ["autogroup:admin"],
-    },
+		{
+			"src": "tag:contractor-default",
+			"srcPostureAttrs": {
+				"node:os":        "linux",
+				"node:tsVersion": "1.106.6",
+			},
+			"proto":  "udp",
+			"accept": ["10.100.100.53:53", "10.100.100.54:53"],
+		},
 
-    "autoApprovers": {
-        "routes": {
-            "10.100.100.0/24": [
-                "tag:server-subnet-01-site-a-prod",
-                "tag:server-subnet-02-site-a-prod",
-        ],
-        },
-        "exitNode": [
-            "tag:server-exit-node-01-site-a-prod",
-            "tag:server-exit-node-02-site-a-prod"
-        ],
-    },
-
-
-
-    "tests": [
-       {
-           "src": "tag:server-admin",
-           "proto": "tcp",
-           "accept": ["tag:server-prod:22", "tag:contractor-default:22"],
-       },
-       {  
-            "src": "tag:contractor-default",
-            "srcPostureAttrs": {
-                "node:os": "linux",
-                "node:tsVersion": "1.106.6",
-            },
-            "proto": "tcp",
-            "accept": ["10.100.100.100:443", "10.100.100.53:53", "10.100.100.54:53"],
-            "deny": ["tag:server-prod:22", "10.100.100.100:22","10.100.100.53:22", "10.100.100.54:22"],
-        }, 
-
-         {  
-            "src": "tag:contractor-default",
-            "srcPostureAttrs": {
-                "node:os": "linux",
-                "node:tsVersion": "1.106.6",
-            },
-            "proto": "udp",
-            "accept": ["10.100.100.53:53", "10.100.100.54:53"],
-         },
-
-        {
-           "src":    "100.67.225.82",
-           "accept": ["1.1.1.1:443"],
-       },
-
-     ],
+		{
+			"src":    "tag:server-admin",
+			"accept": ["1.1.1.1:443"],
+		},
+	],
 }
