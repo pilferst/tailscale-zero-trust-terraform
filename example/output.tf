@@ -8,7 +8,7 @@ output "admin_server_auth_key" {
 
 
 output "server-contractor-brazil-capital-01-ext_auth_key" {
-  description = "One-time auth key for registering the admin server"
+  description = "One-time auth key for registering the contractor server"
   value       = tailscale_tailnet_key.server-contractor-brazil-capital-01-ext.key
   sensitive   = true
 }
