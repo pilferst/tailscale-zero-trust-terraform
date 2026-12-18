@@ -8,6 +8,5 @@ terraform {
   }
 }
 
-provider "tailscale" {
-
-}
+# Auth is configured via TAILSCALE_OAUTH_CLIENT_ID and TAILSCALE_OAUTH_CLIENT_SECRET env vars
+provider "tailscale" {}
