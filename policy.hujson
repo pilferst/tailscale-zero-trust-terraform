@@ -1,0 +1,182 @@
+//Test
+// Example/default ACLs for unrestricted connections.
+{
+    // Declare static groups of users. Use autogroups for all users or users with a specific role.
+    // "groups": {
+    //   "group:example": ["alice@example.com", "bob@example.com"],
+    // },
+
+    // Define the tags which can be applied to devices and by which users.
+    // "tagOwners": {
+    //   "tag:example": ["autogroup:admin"],
+    // },
+
+    // Define grants that govern access for users, groups, autogroups, tags,
+    // Tailscale IP addresses, and subnet ranges.
+    "grants": [
+        // Allow all connections.
+        // Comment this section out if you want to define specific restrictions.
+        //{
+        //    "src": ["*"],
+        //    "dst": ["*"],
+        //    "ip":  ["*"],
+        //},
+        {
+            "src": ["tag:server-admin"],
+            "dst": ["tag:server-prod", "tag:contractor-default"],
+            "ip":  ["*"],
+        },
+
+        {
+            "src": ["tag:server-admin", "autogroup:member"],
+            "dst": ["autogroup:internet"],
+            "ip":  ["*"],
+            "via": ["tag:server-exit-node-01-site-a-prod"],
+        },
+
+        {
+            "src":        ["tag:contractor-default"],
+            "dst":        ["10.100.100.100/32"],
+            "ip":         ["tcp:443"],
+             "srcPosture": ["posture:contractorLinuxMinVer"],
+             "via": ["tag:server-subnet-01-site-a-prod"],
+        },
+
+        {
+            "src":        ["tag:contractor-default"],
+            "dst":        ["10.100.100.53/32", "10.100.100.54/32"],
+            "ip":         ["udp:53", "tcp:53"],
+             "srcPosture": ["posture:contractorLinuxMinVer"],
+             "via": ["tag:server-subnet-01-site-a-prod"],
+        },
+
+        {
+            "src": ["tag:server-admin"],
+            "dst": ["10.100.100.53/32", "10.100.100.54/32"],
+            "ip":  ["udp:53", "tcp:53"],
+            "via": ["tag:server-subnet-01-site-a-prod"],
+        },
+
+
+        // Allow users in "group:example" to access "tag:example", but only from
+        // devices that are running macOS and have enabled Tailscale client auto-updating.
+        // {"src": ["group:example"], "dst": ["tag:example"], "ip": ["*"], "srcPosture":["posture:autoUpdateMac"]},
+    ],
+
+    // Define postures that will be applied to all rules without any specific
+    // srcPosture definition.
+    // "defaultSrcPosture": [
+    //      "posture:anyMac",
+    // ],
+
+    // Define device posture rules requiring devices to meet
+    // certain criteria to access parts of your system.
+    // "postures": {
+    //      // Require devices running macOS, a stable Tailscale
+    //      // version and auto update enabled for Tailscale.
+    //  "posture:autoUpdateMac": [
+    //      "node:os == 'macos'",
+    //      "node:tsReleaseTrack == 'stable'",
+    //      "node:tsAutoUpdate",
+    //  ],
+    //      // Require devices running macOS and a stable
+    //      // Tailscale version.
+    //  "posture:anyMac": [
+    //      "node:os == 'macos'",
+    //      "node:tsReleaseTrack == 'stable'",
+    //  ],
+    // },
+
+    
+    "postures": {
+        "posture:contractorLinuxMinVer": [
+        "node:tsVersion >= '1.100.0'",
+        "node:os == 'linux'",
+        ],
+    },
+
+
+    // Define users and devices that can use Tailscale SSH.
+    "ssh": [
+        // Allow all users to SSH into their own devices in check mode.
+        // Comment this section out if you want to define specific restrictions.
+        {
+            "action": "check",
+            "src":    ["autogroup:member"],
+            "dst":    ["autogroup:self"],
+            "users":  ["autogroup:nonroot", "root"],
+        },
+    ],
+
+    "tagOwners": {
+        "tag:server-admin":    ["autogroup:admin"],
+        "tag:server-prod":    ["autogroup:admin"],
+        "tag:server-site-a-prod":    ["autogroup:admin"],
+        "tag:server-subnet-01-site-a-prod":    ["autogroup:admin"],
+        "tag:server-subnet-02-site-a-prod":    ["autogroup:admin"],
+        "tag:server-exit-node-01-site-a-prod":    ["autogroup:admin"],
+        "tag:server-exit-node-02-site-a-prod":    ["autogroup:admin"],
+        "tag:contractor-default":    ["autogroup:admin"],
+        "tag:contractor-brazil-capital":    ["autogroup:admin"],
+    },
+
+    //"groups": {"group:user-site-1-prod": ["test@gmail.com"]},
+
+    // Test access rules every time they're saved.
+    // "tests": [
+    //   {
+    //       "src": "alice@example.com",
+    //       "accept": ["tag:example"],
+    //       "deny": ["100.101.102.103:443"],
+    //   },
+    // ],
+    "autoApprovers": {
+    "routes": {
+      "10.100.100.0/24": [
+        "tag:server-subnet-01-site-a-prod",
+        "tag:server-subnet-02-site-a-prod",
+      ],
+    },
+    "exitNode": [
+      "tag:server-exit-node-01-site-a-prod",
+      "tag:server-exit-node-02-site-a-prod"
+    ],
+  },
+
+
+
+    "tests": [
+       {
+           "src": "tag:server-admin",
+           "proto": "tcp",
+           "accept": ["tag:server-prod:22", "tag:contractor-default:22"],
+       },
+       {  
+            "src": "tag:contractor-default",
+            "srcPostureAttrs": {
+            "node:os": "linux",
+            "node:tsVersion": "1.106.6",
+            },
+            "proto": "tcp",
+            "accept": ["10.100.100.100:443", "10.100.100.53:53", "10.100.100.54:53"],
+            "deny": ["tag:server-prod:22", "10.100.100.100:22","10.100.100.53:22", "10.100.100.54:22"],
+        }, 
+
+         {  
+            "src": "tag:contractor-default",
+            "srcPostureAttrs": {
+            "node:os": "linux",
+            "node:tsVersion": "1.106.6",
+            },
+            "proto": "udp",
+            "accept": ["10.100.100.53:53", "10.100.100.54:53"],
+         },
+
+
+        {
+           "src":    "100.67.225.82",
+           "accept": ["1.1.1.1:443"],
+       },
+
+     ],
+}
