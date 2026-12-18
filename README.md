@@ -71,21 +71,21 @@ For local validation or troubleshooting:
 1. **Authenticate with HCP Terraform:**
 
    ```bash
+   terraform login
+   ```
+
+2. **Export Tailscale OAuth credentials:**
+
+   ```bash
    export TAILSCALE_OAUTH_CLIENT_ID="your-client-id"
    export TAILSCALE_OAUTH_CLIENT_SECRET="your-client-secret"
    ```
 
-2. **Initialize Terraform:**
+3. **Initialize and preview changes:**
 
    ```bash
    terraform init
-   ```
-
-3. **Review and apply changes:**
-
-   ```bash
    terraform plan
-   terraform apply
    ```
 
 ## Onboarding New Nodes (Reference)
