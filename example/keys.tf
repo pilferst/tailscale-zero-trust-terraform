@@ -1,4 +1,3 @@
-/*
 resource "tailscale_tailnet_key" "admin_server" {
   reusable      = false
   ephemeral     = false
@@ -12,9 +11,9 @@ resource "tailscale_tailnet_key" "admin_server" {
 
   depends_on = [tailscale_acl.main]
 }
-*/
 
-/*
+
+
 resource "tailscale_tailnet_key" "server-contractor-brazil-capital-01-ext" {
   reusable      = false
   ephemeral     = false
@@ -30,5 +29,3 @@ resource "tailscale_tailnet_key" "server-contractor-brazil-capital-01-ext" {
   # Check tags
   depends_on = [tailscale_acl.main]
 }
-
-*/
