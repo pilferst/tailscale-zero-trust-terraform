@@ -77,6 +77,11 @@
 			"tag:server-exit-node-02-site-a-prod",
 		],
 	},
+	"hosts": {
+		"site-a-app":   "10.100.100.100",
+		"site-a-dns-1": "10.100.100.53",
+		"site-a-dns-2": "10.100.100.54",
+	},
 
 	"tests": [
 		{
