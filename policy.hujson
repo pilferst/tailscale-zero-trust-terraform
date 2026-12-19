@@ -1,57 +1,54 @@
 {
 	"grants": [
+		// Least-privilege management access from admin jumpbox
 		{
 			"src": ["tag:server-admin"],
 			"dst": ["tag:server-prod", "tag:contractor-default"],
-			"ip":  ["*"],
+			"ip":  ["tcp:22", "tcp:443", "icmp:*"],
 		},
 
+		// Internal DNS resolution for admin jumpbox via HA subnet routers
+		{
+			"src": ["tag:server-admin"],
+			"dst": ["site-a-dns-1", "site-a-dns-2"],
+			"ip":  ["udp:53", "tcp:53"],
+			"via": ["tag:server-subnet-01-site-a-prod", "tag:server-subnet-02-site-a-prod"],
+		},
+
+		// Restricted outbound internet (HTTP/HTTPS/ICMP) via HA exit nodes
 		{
 			"src": ["tag:server-admin", "autogroup:member"],
 			"dst": ["autogroup:internet"],
-			"ip":  ["*"],
-			"via": ["tag:server-exit-node-01-site-a-prod"],
+			"ip":  ["tcp:80", "tcp:443", "icmp:*"],
+			"via": ["tag:server-exit-node-01-site-a-prod", "tag:server-exit-node-02-site-a-prod"],
 		},
 
+		// Site-A app access for specific contractor (posture-enforced, HA subnet routing)
 		{
-			"src":        ["tag:contractor-default"],
-			"dst":        ["10.100.100.100/32"],
+			"src":        ["tag:contractor-brazil-capital"],
+			"dst":        ["site-a-app"],
 			"ip":         ["tcp:443"],
 			"srcPosture": ["posture:contractorLinuxMinVer"],
-			"via":        ["tag:server-subnet-01-site-a-prod"],
+			"via":        ["tag:server-subnet-01-site-a-prod", "tag:server-subnet-02-site-a-prod"],
 		},
 
+		// Baseline internal DNS for contractors (posture-enforced, HA subnet routing)
 		{
 			"src":        ["tag:contractor-default"],
-			"dst":        ["10.100.100.53/32", "10.100.100.54/32"],
+			"dst":        ["site-a-dns-1", "site-a-dns-2"],
 			"ip":         ["udp:53", "tcp:53"],
 			"srcPosture": ["posture:contractorLinuxMinVer"],
-			"via":        ["tag:server-subnet-01-site-a-prod"],
-		},
-
-		{
-			"src": ["tag:server-admin"],
-			"dst": ["10.100.100.53/32", "10.100.100.54/32"],
-			"ip":  ["udp:53", "tcp:53"],
-			"via": ["tag:server-subnet-01-site-a-prod"],
+			"via":        ["tag:server-subnet-01-site-a-prod", "tag:server-subnet-02-site-a-prod"],
 		},
 	],
 
 	"postures": {
+		// Device posture policy: Linux hosts with Tailscale >= 1.100.0
 		"posture:contractorLinuxMinVer": [
 			"node:tsVersion >= '1.100.0'",
 			"node:os == 'linux'",
 		],
 	},
-
-	"ssh": [
-		{
-			"action": "check",
-			"src":    ["autogroup:member"],
-			"dst":    ["autogroup:self"],
-			"users":  ["autogroup:nonroot", "root"],
-		},
-	],
 
 	"tagOwners": {
 		"tag:server-admin":                    ["autogroup:admin"],
@@ -65,6 +62,7 @@
 		"tag:contractor-brazil-capital":       ["autogroup:admin"],
 	},
 
+	// Auto-approve HA subnet routes and exit nodes for GitOps automation
 	"autoApprovers": {
 		"routes": {
 			"10.100.100.0/24": [
@@ -77,6 +75,8 @@
 			"tag:server-exit-node-02-site-a-prod",
 		],
 	},
+
+	// Human-readable aliases for Site-A internal endpoints
 	"hosts": {
 		"site-a-app":   "10.100.100.100",
 		"site-a-dns-1": "10.100.100.53",
@@ -84,11 +84,26 @@
 	},
 
 	"tests": [
+		// Admin: allow management, DNS, and HTTPS; block RDP, app, and outbound SSH
 		{
-			"src":    "tag:server-admin",
-			"proto":  "tcp",
-			"accept": ["tag:server-prod:22", "tag:contractor-default:22"],
+			"src":   "tag:server-admin",
+			"proto": "tcp",
+			"accept": [
+				"tag:server-prod:22",
+				"tag:server-prod:443",
+				"tag:contractor-default:22",
+				"site-a-dns-1:53",
+				"site-a-dns-2:53",
+				"1.1.1.1:443",
+			],
+			"deny": [
+				"tag:server-prod:3389",
+				"site-a-app:443",
+				"1.1.1.1:22",
+			],
 		},
+
+		// Contractor baseline (TCP): allow DNS only; deny app, SSH, and internet
 		{
 			"src": "tag:contractor-default",
 			"srcPostureAttrs": {
@@ -96,15 +111,18 @@
 				"node:tsVersion": "1.106.6",
 			},
 			"proto":  "tcp",
-			"accept": ["10.100.100.100:443", "10.100.100.53:53", "10.100.100.54:53"],
+			"accept": ["site-a-dns-1:53", "site-a-dns-2:53"],
 			"deny": [
+				"site-a-app:443",
+				"site-a-app:22",
 				"tag:server-prod:22",
-				"10.100.100.100:22",
-				"10.100.100.53:22",
-				"10.100.100.54:22",
+				"site-a-dns-1:22",
+				"site-a-dns-2:22",
+				"1.1.1.1:443",
 			],
 		},
 
+		// Contractor baseline (UDP): allow DNS only
 		{
 			"src": "tag:contractor-default",
 			"srcPostureAttrs": {
@@ -112,12 +130,46 @@
 				"node:tsVersion": "1.106.6",
 			},
 			"proto":  "udp",
-			"accept": ["10.100.100.53:53", "10.100.100.54:53"],
+			"accept": ["site-a-dns-1:53", "site-a-dns-2:53"],
+			"deny":   ["site-a-app:53"],
 		},
 
+		// Site-A contractor (valid posture): allow HTTPS to app only
 		{
-			"src":    "tag:server-admin",
-			"accept": ["1.1.1.1:443"],
+			"src": "tag:contractor-brazil-capital",
+			"srcPostureAttrs": {
+				"node:os":        "linux",
+				"node:tsVersion": "1.106.6",
+			},
+			"proto":  "tcp",
+			"accept": ["site-a-app:443"],
+			"deny": [
+				"site-a-app:22",
+				"tag:server-prod:22",
+				"1.1.1.1:443",
+			],
+		},
+
+		// Negative posture test: block non-Linux client (Windows)
+		{
+			"src": "tag:contractor-brazil-capital",
+			"srcPostureAttrs": {
+				"node:os":        "windows",
+				"node:tsVersion": "1.106.6",
+			},
+			"proto": "tcp",
+			"deny":  ["site-a-app:443"],
+		},
+
+		// Negative posture test: block outdated Tailscale client (< 1.100.0)
+		{
+			"src": "tag:contractor-brazil-capital",
+			"srcPostureAttrs": {
+				"node:os":        "linux",
+				"node:tsVersion": "1.90.0",
+			},
+			"proto": "tcp",
+			"deny":  ["site-a-app:443"],
 		},
 	],
 }
