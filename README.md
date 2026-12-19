@@ -9,7 +9,7 @@ Infrastructure-as-Code (IaC) configuration managing a Zero Trust Tailscale netwo
 ```mermaid
 flowchart LR
     Admin["Admin Node<br/>tag:server-admin"]
-    Contractor -- "DNS 53 (default) & HTTPS 443 (brazil-capital)<br/>(posture enforced, via)" --> Subnet
+    Contractor["Contractor Node<br/>tag:contractor-default<br/>tag:contractor-brazil-capital<br/>(Linux, TS >= 1.100.0)"]
     Subnet["HA Subnet Routers<br/>server-subnet-01 / 02-site-a-prod"]
     Exit["HA Exit Nodes<br/>server-exit-node-01 / 02-site-a-prod"]
     DNS["Internal DNS (site-a-dns-1/2)<br/>10.100.100.53 / .54<br/>(site-a.internal)"]
@@ -20,9 +20,9 @@ flowchart LR
     Admin -- "TCP 22, 443, ICMP<br/>(tag:server-prod)" --> Exit
     Admin -- "TCP 22, 443, ICMP" --> Contractor
     Admin -- "DNS TCP/UDP 53 (via)" --> Subnet
-    Admin -- "HTTP/HTTPS/ICMP (via)" --> Exit --> Internet
+    Admin -- "HTTP/S, ICMP (via)" --> Exit --> Internet
 
-    Contractor -- "HTTPS 443 & DNS 53<br/>(posture enforced, via)" --> Subnet
+    Contractor -- "DNS 53 (default) & HTTPS 443 (brazil-capital)<br/>(posture enforced, via)" --> Subnet
     Subnet --> DNS
     Subnet --> App
 ```
